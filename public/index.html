@@ -1,1 +1,226 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Целуй и знакомься — бутылочка</title>
+<style>
+:root{--bg:#fff7f5;--card:#fff;--ink:#2a1a20;--mut:#7a6068;--acc:#e0405f;--acc2:#ff8a5c;--line:#f0d9d6}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1014;--card:#26171d;--ink:#fbeff0;--mut:#b99aa2;--line:#3b2630}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:520px;margin:0 auto;padding:16px 16px 40px}
+h1{font-size:26px;margin:8px 0 4px;text-align:center}
+.sub{color:var(--mut);text-align:center;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:600;margin:12px 0 6px}
+input,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+input[type=checkbox]{width:auto;margin-right:8px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:10px 14px;background:var(--acc);color:#fff;font-weight:600}
+button.ghost{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+button.sm{padding:5px 9px;font-size:13px}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;align-items:center}
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.modes button{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:10px 4px;font-size:14px}
+.modes button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.table{position:relative;width:min(340px,86vw);aspect-ratio:1;margin:18px auto}
+.ring{position:absolute;inset:0;border-radius:50%;border:2px dashed var(--line)}
+.pl{position:absolute;transform:translate(-50%,-50%);background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:99px;padding:5px 11px;font-size:14px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:.3s}
+.pl.hit{background:var(--acc);color:#fff;border-color:var(--acc);transform:translate(-50%,-50%) scale(1.15)}
+.pl.me{border-color:var(--acc2)}
+.bottle{position:absolute;left:50%;top:50%;width:34px;height:150px;margin:-75px 0 0 -17px;transform-origin:50% 50%;font-size:0;filter:drop-shadow(0 6px 8px rgba(0,0,0,.3))}
+.bottle svg{width:100%;height:100%}
+.q{min-height:90px;text-align:center;font-size:19px}
+.q small{display:block;color:var(--mut);font-size:13px;margin-bottom:6px}
+.note{color:var(--mut);font-size:13px;text-align:center}
+.code{font-size:28px;letter-spacing:6px;font-weight:800;color:var(--acc);text-align:center}
+.err{color:var(--acc);font-size:14px;margin-top:8px}
+.hidden{display:none!important}
+.mm{margin:6px 0;padding:8px 12px;border-radius:14px;max-width:80%;background:var(--bg);border:1px solid var(--line);word-wrap:break-word}
+.mm.me{margin-left:auto;background:var(--acc);color:#fff;border-color:var(--acc)}
+.u{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.u .b{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--acc);color:#fff;padding:10px 16px;border-radius:99px;font-weight:600;max-width:90vw;z-index:9}
+body:has(#v-game:not(.hidden)){background:var(--scene,var(--bg)) fixed;min-height:100vh}
+#v-game .ghost{background:var(--card)}
+.sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;max-height:70vh;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));z-index:20}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.tiles button{background:var(--bg);color:var(--ink);border:2px solid var(--line);padding:6px 2px;font-size:12px}
+.tiles button.on{border-color:var(--acc)}
+.tiles i{display:block;height:64px;border-radius:8px;margin-bottom:4px}
+.tiles svg{height:64px;width:100%}
+</style>
+</head>
+<body>
+<main>
+<div class="row" id="langs" style="justify-content:center;margin:6px 0 2px"></div>
+<h1>💋 Целуй и знакомься</h1>
+<p class="sub">Бутылочка для знакомств · 18+</p>
 
+<div class="card row hidden" id="bar" style="justify-content:space-between">
+  <span id="me"></span>
+  <span class="row"><button class="ghost sm" id="msgs">✉️</button><button class="ghost sm hidden" id="adm">Панель</button><button class="ghost sm" id="out">Выйти</button></span>
+</div>
+
+<section class="card" id="v-auth">
+  <div class="modes" style="grid-template-columns:1fr 1fr"><button id="t-in" class="on">Вход</button><button id="t-reg">Регистрация</button></div>
+  <label for="em">Почта</label><input id="em" type="email" autocomplete="email">
+  <label for="pw">Пароль (от 8 символов)</label><input id="pw" type="password" autocomplete="current-password">
+  <div class="rf hidden">
+    <label for="nm">Имя</label><input id="nm" maxlength="16">
+    <label for="ct">Город</label><input id="ct" maxlength="30">
+    <label for="ab">О себе</label><textarea id="ab" rows="2" maxlength="140"></textarea>
+    <label style="font-weight:400"><input type="checkbox" id="a18">Мне есть 18 лет и я принимаю правила сервиса</label>
+  </div>
+  <div class="err" id="aerr"></div>
+  <button id="go" style="width:100%;margin-top:10px">Войти</button>
+  <p class="note hidden" id="rvwrap" style="margin-top:12px"><a href="#" id="rv">Отправить письмо ещё раз</a></p>
+  <p class="note" id="fgwrap" style="margin-top:12px"><a href="#" id="fg">Забыли пароль?</a></p>
+</section>
+
+<section class="card hidden" id="v-forgot">
+  <h3 style="margin-top:0">Восстановление пароля</h3>
+  <p class="note" style="text-align:left">Укажите почту, с которой вы регистрировались. Мы отправим ссылку для создания нового пароля.</p>
+  <label for="fem">Почта</label><input id="fem" type="email" autocomplete="email">
+  <div class="err" id="ferr"></div>
+  <button id="fsend" style="width:100%;margin-top:10px">Отправить ссылку</button>
+  <p class="note" style="margin-top:12px"><a href="#" class="bk">Назад ко входу</a></p>
+</section>
+
+<section class="card hidden" id="v-reset">
+  <h3 style="margin-top:0">Новый пароль</h3>
+  <label for="npw">Новый пароль (от 8 символов)</label><input id="npw" type="password" autocomplete="new-password">
+  <div class="err" id="rerr"></div>
+  <button id="rsave" style="width:100%;margin-top:10px">Сохранить пароль</button>
+  <p class="note" style="margin-top:12px"><a href="#" class="bk">Назад ко входу</a></p>
+</section>
+
+<section class="card hidden" id="v-lobby">
+  <button id="quick" style="width:100%">Быстрая игра</button>
+  <button class="ghost" id="buy" style="width:100%;margin-top:8px">🪙 Купить монеты</button>
+  <label>Открытые комнаты</label>
+  <p class="note" id="rstat" style="margin:4px 0"></p>
+  <div class="row" style="margin-bottom:6px"><input id="rq" inputmode="numeric" maxlength="4" placeholder="Номер комнаты (1–1000)"><button class="ghost sm" id="ract"></button></div>
+  <div id="rooms"></div>
+  <div class="row" style="justify-content:center;margin-top:8px"><button class="sm ghost" id="rprev">‹</button><span class="note" id="rpage"></span><button class="sm ghost" id="rnext">›</button></div>
+  <label>Приватная комната</label>
+  <button id="mkp" class="ghost" style="width:100%">Создать приватную комнату</button>
+  <div class="row" style="margin-top:8px"><input id="rc" maxlength="6" placeholder="Код приглашения" autocapitalize="characters"><button id="jn">Войти</button></div>
+  <div class="err" id="lerr"></div>
+</section>
+
+<section class="hidden" id="v-game">
+  <div class="card"><div class="code" id="code" style="font-size:18px;letter-spacing:0"></div><div class="row hidden" id="share-row" style="justify-content:center;margin-top:8px"><button class="ghost sm" id="share">Скопировать ссылку-приглашение</button></div><p class="note" style="margin:4px 0 0">Нажмите на игрока, чтобы подарить подарок или пожаловаться.</p></div>
+  <div class="card" style="text-align:center">Крутит: <b id="who">—</b></div>
+  <div class="modes" id="modes"><button data-m="soft" class="on">Знакомство</button><button data-m="flirt">Флирт</button><button data-m="kiss">Поцелуй</button></div>
+  <div class="table" id="table"><div class="ring"></div>
+    <div class="bottle" id="bottle"><svg viewBox="0 0 34 150"><defs><linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#0f5c3a"/><stop offset=".35" stop-color="#3fc08a"/><stop offset=".6" stop-color="#1f8a5c"/><stop offset="1" stop-color="#0b4a2e"/></linearGradient></defs><rect x="12" y="1" width="10" height="7" rx="2" fill="#e0405f"/><path d="M13 8h8v30c0 10 10 14 10 30v70a9 9 0 0 1-9 9H12a9 9 0 0 1-9-9V68c0-16 10-20 10-30z" fill="url(#gl)" stroke="#073a24" stroke-width=".8"/><rect x="5" y="84" width="24" height="34" rx="3" fill="#fff7f5" opacity=".92"/><text x="17" y="106" font-size="12" text-anchor="middle" fill="#e0405f">♥</text><path d="M8 72v62" stroke="#fff" stroke-opacity=".35" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+  </div>
+  <div class="row" style="justify-content:center;margin-bottom:14px"><button id="spin">Крутить бутылочку</button><button class="ghost" id="leave">Сменить комнату</button></div>
+  <div class="row" style="justify-content:center;margin-bottom:12px"><button class="ghost" id="pick-bg"></button><button class="ghost" id="pick-bt"></button></div>
+  <div class="sheet hidden" id="sheet"><div class="row" style="justify-content:space-between"><b id="sh-t"></b><button class="sm" id="sh-x">✕</button></div><div class="tiles" id="tiles"></div></div>
+  <div class="card q" id="card"></div>
+  <div class="card hidden" id="pm"></div>
+  <div class="row hidden" id="acts" style="justify-content:center"><button class="ghost" id="skip">Пропустить</button><button id="next">Дальше</button></div>
+</section>
+
+<section class="hidden" id="v-msg">
+  <div class="card" id="thr-card"><b>Личные сообщения</b><div id="thr"></div></div>
+  <div class="card hidden" id="chat">
+    <div class="row" style="justify-content:space-between"><b id="chat-n"></b><span class="row"><button class="ghost sm" id="blk">Блок</button><button class="ghost sm" id="rpt">Пожаловаться</button></span></div>
+    <div id="chat-m" style="max-height:50vh;overflow:auto;margin:10px 0"></div>
+    <div class="row"><input id="chat-i" maxlength="500" placeholder="Сообщение"><button id="chat-s">➤</button></div>
+  </div>
+  <button class="ghost" id="mback" style="width:100%">Назад</button>
+</section>
+
+<section class="hidden" id="v-pay">
+  <div class="card"><b>Купить монеты</b><p class="note" id="pay-note"></p><div id="packs"></div></div>
+  <div class="card hidden" id="pay-how"></div>
+  <div class="card"><b>Мои платежи</b><div id="pay-mine"></div></div>
+  <button class="ghost" id="pback" style="width:100%">Назад</button>
+</section>
+
+<section class="hidden" id="v-admin">
+  <div class="card"><div class="row" id="adm-tabs" style="flex-wrap:wrap"></div></div>
+  <div class="card" id="adm-body"></div>
+  <button class="ghost" id="aback" style="width:100%">Назад</button>
+</section>
+<p class="note">Играйте только по обоюдному согласию. Поцелуй — всегда по желанию.</p>
+</main>
+<div id="toast" class="hidden"></div>
+<script>
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ================= ЯЗЫКИ: русский (ключи), азербайджанский, английский =================
+const LANGS=[['ru','Русский'],['az','Azərbaycanca'],['en','English']];
+const LOC={ru:'ru-RU',az:'az-AZ',en:'en-GB'};
+const W=[
+['💋 Целуй и знакомься','💋 Öp və tanış ol','💋 Kiss & Meet'],
+['Целуй и знакомься — бутылочка','Öp və tanış ol — şüşə','Kiss & Meet — Spin the Bottle'],
+['Бутылочка для знакомств · 18+','Tanışlıq üçün şüşə oyunu · 18+','Spin the bottle for meeting people · 18+'],
+['Панель','Panel','Panel'],['Выйти','Çıxış','Log out'],['Вход','Giriş','Log in'],['Регистрация','Qeydiyyat','Sign up'],
+['Почта','E-poçt','Email'],['Пароль (от 8 символов)','Şifrə (ən azı 8 simvol)','Password (8+ characters)'],
+['Имя','Ad','Name'],['Город','Şəhər','City'],['О себе','Özün haqqında','About you'],
+['Мне есть 18 лет и я принимаю правила сервиса','Mənim 18 yaşım var və xidmətin qaydalarını qəbul edirəm','I am 18 or older and accept the rules of the service'],
+['Войти','Daxil ol','Log in'],['Зарегистрироваться','Qeydiyyatdan keç','Sign up'],
+['Быстрая игра','Sürətli oyun','Quick game'],['Открытые комнаты','Açıq otaqlar','Open rooms'],
+['Приватная комната','Şəxsi otaq','Private room'],['Создать приватную комнату','Şəxsi otaq yarat','Create a private room'],
+['Скопировать ссылку-приглашение','Dəvət linkini köçür','Copy invitation link'],
+['Нажмите на игрока, чтобы подарить подарок или пожаловаться.','Hədiyyə vermək və ya şikayət etmək üçün oyunçuya toxunun.','Tap a player to send a gift or report them.'],
+['Крутит:','Fırladır:','Spinning:'],['Знакомство','Tanışlıq','Get to know'],['Флирт','Flirt','Flirt'],['Поцелуй','Öpüş','Kiss'],
+['Крутить бутылочку','Şüşəni fırlat','Spin the bottle'],['Сменить комнату','Otağı dəyiş','Change room'],
+['Пропустить','Keç','Skip'],['Дальше','Növbəti','Next'],['Личные сообщения','Şəxsi mesajlar','Private messages'],
+['Блок','Blokla','Block'],['Разблок.','Blokdan çıxar','Unblock'],['Пожаловаться','Şikayət et','Report'],['Назад','Geri','Back'],
+['Играйте только по обоюдному согласию. Поцелуй — всегда по желанию.','Yalnız qarşılıqlı razılıqla oynayın. Öpüş həmişə könüllüdür.','Play only with mutual consent. A kiss is always optional.'],
+['Код приглашения','Dəvət kodu','Invitation code'],['Сообщение','Mesaj','Message'],['Ошибка','Xəta','Error'],
+[' · админ',' · admin',' · admin'],[' · модератор',' · moderator',' · moderator'],
+['Соединение закрыто','Bağlantı kəsildi','Connection closed'],['Нет соединения','Bağlantı yoxdur','No connection'],
+['Все комнаты заняты — создайте приватную','Bütün otaqlar doludur — şəxsi otaq yaradın','All rooms are full — create a private one'],
+['Введите код приглашения','Dəvət kodunu daxil edin','Enter the invitation code'],
+['Ссылка скопирована','Link köçürüldü','Link copied'],['Скопируйте ссылку','Linki köçürün','Copy the link'],
+['Комната','Otaq','Room'],['Приватная комната · код {0}','Şəxsi otaq · kod {0}','Private room · code {0}'],
+['✉️ Сообщение от {0}','✉️ {0} sizə mesaj yazdı','✉️ Message from {0}'],
+['Ждём игроков…','Oyunçular gözlənilir…','Waiting for players…'],
+['{0} дарит {1} игроку {2}','{0} oyunçu {2}-ə {1} hədiyyə edir','{0} sends {1} to {2}'],
+['Модератор удалил вас из комнаты','Moderator sizi otaqdan çıxartdı','A moderator removed you from the room'],
+['Ждём ход…','Növbə gözlənilir…','Waiting for your turn…'],
+['Нужно минимум 3 игрока (сейчас {0})…','Ən azı 3 oyunçu lazımdır (indi {0})…','At least 3 players needed (now {0})…'],
+['Нажмите «Крутить» 🍾','«Fırlat» düyməsinə basın 🍾','Press “Spin” 🍾'],
+['✉️ Написать','✉️ Yaz','✉️ Message'],['Опишите, что произошло','Nə baş verdiyini yazın','Describe what happened'],
+['Жалоба отправлена','Şikayət göndərildi','Report sent'],['Крутится…','Fırlanır…','Spinning…'],
+['Сообщений пока нет. Нажмите на игрока в комнате и выберите «Написать».','Hələ mesaj yoxdur. Otaqda oyunçuya toxunun və «Yaz» seçin.','No messages yet. Tap a player in a room and choose “Message”.'],
+['Опишите, что произошло. К жалобе будут приложены последние сообщения переписки.','Nə baş verdiyini yazın. Şikayətə yazışmanın son mesajları əlavə olunacaq.','Describe what happened. The latest messages of the chat will be attached to the report.'],
+['Обзор','Ümumi baxış','Overview'],['Люди','İstifadəçilər','People'],['Жалобы','Şikayətlər','Reports'],['Комнаты','Otaqlar','Rooms'],
+['Журнал','Jurnal','Log'],['Объявление','Elan','Announcement'],
+['игрок','oyunçu','player'],['модератор','moderator','moderator'],['админ','admin','admin'],
+['пользователей','istifadəçi','users'],['новых за сутки','sutka ərzində yeni','new in 24 h'],['сейчас на сайте','hazırda saytda','online now'],
+['в комнатах ({0})','otaqlarda ({0})','in rooms ({0})'],['сообщений за сутки','sutka ərzində mesaj','messages in 24 h'],
+['подарков за сутки','sutka ərzində hədiyyə','gifts in 24 h'],['заблокировано','bloklanıb','blocked'],['открытых жалоб','açıq şikayət','open reports'],
+['Имя или #id','Ad və ya #id','Name or #id'],['Имя, #id или почта','Ad, #id və ya e-poçt','Name, #id or email'],['Найти','Tap','Search'],
+['до {0}','{0}-dək','until {0}'],['навсегда','həmişəlik','permanently'],
+['Снять модератора','Moderatorluğu al','Remove moderator'],['Сделать модератором','Moderator et','Make moderator'],['Монеты','Sikkələr','Coins'],
+['Никого не найдено','Heç kim tapılmadı','Nobody found'],['Готово','Hazırdır','Done'],['Открытых жалоб нет','Açıq şikayət yoxdur','No open reports'],
+['Приватная · {0}','Şəxsi · {0}','Private · {0}'],['Закрыть','Bağla','Close'],['Выгнать','Çıxart','Kick'],['Пусто','Boşdur','Empty'],
+['Сейчас в комнатах никого нет','İndi otaqlarda heç kim yoxdur','Nobody is in the rooms right now'],['Журнал пуст','Jurnal boşdur','The log is empty'],
+['Объявление всем, кто сейчас на сайте','Hazırda saytda olan hər kəsə elan','Announcement to everyone online now'],['Отправить','Göndər','Send'],
+['Срок блокировки: например 5м, 12ч, 3д, 30д.','Bloklama müddəti: məsələn 5m, 12h, 3d, 30d (m — dəqiqə, h — saat, d — gün).','Block duration, e.g. 5m, 12h, 3d, 30d (m — minutes, h — hours, d — days).'],
+['\nМинимум 5 минут, максимум 30 дней.','\nMinimum 5 dəqiqə, maksimum 30 gün.','\nMinimum 5 minutes, maximum 30 days.'],
+['\nОт 5 минут. Оставьте пустым — заблокировать навсегда.','\n5 dəqiqədən. Boş buraxın — həmişəlik bloklamaq üçün.','\nFrom 5 minutes. Leave empty to block permanently.'],
+['Не понял срок. Пример: 5м, 12ч или 3д','Müddət başa düşülmədi. Nümunə: 5m, 12h və ya 3d','Could not read the duration. Example: 5m, 12h or 3d'],
+['Причина блокировки (её увидит пользователь)','Bloklama səbəbi (istifadəçi görəcək)','Reason for the block (the user will see it)'],
+['Сколько монет начислить? Можно отрицательное число.','Neçə sikkə əlavə edilsin? Mənfi rəqəm də ola bilər.','How many coins to add? A negative number is allowed.'],
+['Закрыть комнату и выгнать всех игроков?','Otaq bağlansın və bütün oyunçular çıxarılsın?','Close the room and kick all players?'],
+['Отправлено всем','Hamıya göndərildi','Sent to everyone'],
+['блокировка','bloklama','block'],['разблокировка','blokdan çıxarma','unblock'],['выгон из комнаты','otaqdan çıxarma','kick from room'],
+['закрытие комнаты','otağın bağlanması','room closed'],['смена роли','rolun dəyişdirilməsi','role change'],['монеты','sikkələr','coins'],
+['объявление','elan','announcement'],['жалоба закрыта','şikayət bağlandı','report closed'],
+['{0} дн. {1} ч.','{0} gün {1} saat','{0} d {1} h'],['{0} ч. {1} мин.','{0} saat {1} dəq.','{0} h {1} min'],['{0} мин.','{0} dəq.','{0} min'],
+['осталось','qalıb','left'],
+['🪙 Купить монеты','🪙 Sikkə al','🪙 Buy coins'],['Купить монеты','Sikkə al','Buy coins'],
+['Монеты нужны для подарков. Оплата — переводом через M10.','Sikkələr hədiyyələr üçün lazımdır. Ödəniş M10 vasitəsilə köçürmə ilə edilir.','Coins are used for gifts. Payment is a transfer via M10.'],
+['Купить','Al','Buy'],['Оплата пока не подключена','Ödəniş hələ qoşulmayıb','Payments are not set up yet'],
+['Переведите {0} ₼ через M10 на номер {1}. В комментарии к переводу укажите код {2}. Монеты будут зачислены после подтверждения платежа.','M10 vasitəsilə {1} nömrəsinə {0} ₼ köçürün. Köçürmənin şərhində {2} kodunu yazın. Ödəniş təsdiqləndikdən sonra sikkələr hesabınıza əlavə olunacaq.','Transfer {0} ₼ via M10 to {1}. Put the code {2} in the transfer comment. Coins will be added after the payment is confirmed.'],
+['{0} 🪙 за {1} ₼','{0} 🪙 — {1} ₼','{0} 🪙 for
